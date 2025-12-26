@@ -4,6 +4,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.7+-blue.svg)
 ![Selenium](https://img.shields.io/badge/Selenium-4.0+-green.svg)
+![Pytest](https://img.shields.io/badge/Pytest-Latest-orange.svg)
 ![License](https://img.shields.io/badge/License-MIT-yellow.svg)
 ![Status](https://img.shields.io/badge/Status-Active-success.svg)
 
@@ -22,11 +23,12 @@
 - [Prerequisites](#-prerequisites)
 - [Installation & Setup](#-installation--setup)
 - [Usage](#-usage)
+- [Running Tests with Pytest](#-running-tests-with-pytest)
 - [Project Structure](#-project-structure)
 - [Test Scenario](#-test-scenario)
+- [Output & Reports](#-output--reports)
 - [Configuration](#-configuration)
 - [Troubleshooting](#-troubleshooting)
-- [Contributing](#-contributing)
 
 ---
 
@@ -46,7 +48,10 @@ This project is a complete and simple example of test automation using **Seleniu
 ## ✨ Features
 
 - 🚀 Clean and simple Page Object Model implementation
-- 🌐 Support for Edge and Chrome browsers
+- 🧪 Pytest framework for test execution
+- 📊 HTML test reports with pytest-html
+- 🌐 Support for Chrome browser with optimized options
+- ⏱️ WebDriverWait for reliable element interactions
 - 📝 Clean and maintainable code
 - 🔧 Standard project structure
 - 📚 Complete documentation
@@ -104,47 +109,95 @@ If you're using Selenium 3.x, you need to download WebDriver manually:
 
 ## 🚀 Usage
 
-### Run simple test
+### Running Tests with Pytest
+
+This project uses **pytest** as the testing framework. Here are the different ways to run tests:
+
+#### Basic Test Execution
 
 ```bash
-python test_login.py
+# Run all tests
+pytest
+
+# Run with verbose output
+pytest -v
+
+# Run specific test file
+pytest test_login.py
+
+# Run specific test function
+pytest test_login.py::test_login_success
 ```
 
-### Use Chrome instead of Edge
+#### Generate HTML Report
 
-Open `test_login.py` and change the following lines:
+```bash
+# Generate HTML report
+pytest --html=report.html
 
-```python
-# Instead of this:
-from selenium.webdriver.edge.service import Service
-service = Service(executable_path="msedgedriver.exe")
-driver = webdriver.Edge(service=service)
-
-# Use this:
-from selenium.webdriver.chrome.service import Service
-service = Service(executable_path="chromedriver.exe")
-driver = webdriver.Chrome(service=service)
-
-# Or for Selenium 4+ (without Service):
-driver = webdriver.Chrome()
+# Generate HTML report with self-contained CSS
+pytest --html=report.html --self-contained-html
 ```
 
-### Use in your own code
+#### Additional Pytest Options
+
+```bash
+# Run tests with detailed output
+pytest -v -s
+
+# Stop on first failure
+pytest -x
+
+# Run tests in parallel (requires pytest-xdist)
+pytest -n auto
+
+# Show print statements
+pytest -s
+
+# Run with markers (if you add markers later)
+pytest -m smoke
+```
+
+### Test Structure
+
+The test file uses pytest fixtures for driver management:
 
 ```python
+@pytest.fixture
+def driver():
+    # Setup: Create and configure driver
+    options = Options()
+    options.add_argument("--disable-notifications")
+    driver = webdriver.Chrome(options=options)
+    driver.get("https://play2.automationcamp.ir/index.html")
+    
+    yield driver  # Provide driver to test
+    
+    # Teardown: Close driver after test
+    driver.quit()
+```
+
+### Use in Your Own Code
+
+```python
+import pytest
 from selenium import webdriver
+from selenium.webdriver.chrome.options import Options
 from login_page import LoginPage
 
-# Setup driver
-driver = webdriver.Chrome()  # or Edge()
-driver.get("https://play2.automationcamp.ir/index.html")
+@pytest.fixture
+def driver():
+    options = Options()
+    options.add_argument("--disable-notifications")
+    driver = webdriver.Chrome(options=options)
+    driver.get("https://play2.automationcamp.ir/index.html")
+    yield driver
+    driver.quit()
 
-# Use LoginPage
-login_page = LoginPage(driver)
-login_page.login("username", "password")
-
-# Close driver
-driver.quit()
+def test_my_scenario(driver):
+    login_page = LoginPage(driver)
+    login_page.login("username", "password")
+    # Your test assertions here
 ```
 
 ---
@@ -155,10 +208,12 @@ driver.quit()
 selenium_login_pom/
 │
 ├── login_page.py          # Page Object Model class for login page
-├── test_login.py          # Main test file
+├── test_login.py          # Pytest test file with fixtures
 ├── requirements.txt       # Project dependencies
 ├── README.md             # Project documentation
-└── .gitignore            # Files ignored by Git
+├── report.html            # HTML test report (generated after test run)
+├── .gitignore            # Files ignored by Git
+└── __pycache__/          # Python cache directory (auto-generated)
 ```
 
 ### File Descriptions
@@ -166,26 +221,113 @@ selenium_login_pom/
 | File | Description |
 |------|-------------|
 | `login_page.py` | Contains `LoginPage` class with locators and methods related to login page |
-| `test_login.py` | Test script that executes the login scenario |
-| `requirements.txt` | List of required Python packages |
+| `test_login.py` | Pytest test file with fixtures and test functions |
+| `requirements.txt` | List of required Python packages (selenium, pytest, pytest-html) |
+| `report.html` | HTML test report generated by pytest-html plugin |
 | `.gitignore` | Files and folders that should not be committed to Git |
 
 ---
 
 ## 🧪 Test Scenario
 
-This project executes the following scenario:
+This project executes the following test scenario:
 
-1. ✅ Open login page
-2. ✅ Enter username
-3. ✅ Enter password
-4. ✅ Click login button
-5. ✅ Wait 3 seconds (to see the result)
-6. ✅ Close browser
+### Test: `test_login_success`
+
+1. ✅ **Setup**: Create Chrome driver with optimized options (disable notifications, log level 3)
+2. ✅ **Navigate**: Open the login page (https://play2.automationcamp.ir/index.html)
+3. ✅ **Action**: Enter username "test"
+4. ✅ **Action**: Enter password "test"
+5. ✅ **Action**: Click login button
+6. ✅ **Verification**: Wait for success message "Login Successful :)" to appear
+7. ✅ **Assertion**: Verify that the success message is displayed
+8. ✅ **Teardown**: Close browser automatically (handled by pytest fixture)
 
 ### Test Website
 
 🌐 **URL**: https://play2.automationcamp.ir/index.html
+
+### Test Implementation Details
+
+- Uses **pytest fixtures** for driver lifecycle management
+- Implements **WebDriverWait** for reliable element interactions
+- Uses **explicit waits** instead of hard-coded sleep statements
+- Automatically handles browser cleanup after each test
+
+---
+
+## 📊 Output & Reports
+
+### HTML Test Report
+
+After running tests with pytest-html, a detailed HTML report is generated that includes:
+
+- ✅ **Test Summary**: Total tests, passed, failed, skipped
+- ✅ **Test Results**: Detailed results for each test case
+- ✅ **Execution Time**: Time taken for each test
+- ✅ **Environment Info**: Python version, pytest version, platform details
+- ✅ **Screenshots**: (Can be added with additional configuration)
+- ✅ **Error Details**: Full stack traces for failed tests
+
+### Generating Reports
+
+```bash
+# Basic HTML report
+pytest --html=report.html
+
+# Self-contained HTML report (includes CSS inline)
+pytest --html=report.html --self-contained-html
+
+# Report with additional metadata
+pytest --html=report.html --self-contained-html --metadata "Browser" "Chrome"
+```
+
+### Viewing the Report
+
+After test execution, open `report.html` in your web browser to view the detailed test results.
+
+### Report Screenshot
+
+<div align="center">
+
+![Test Report](assets/Report.png)
+
+*Example of HTML test report generated by pytest-html*
+
+</div>
+
+> **Note**: You can add your own screenshot of the report by placing it in the `assets/` folder and updating the path above.
+
+### Report Features
+
+| Feature | Description |
+|---------|-------------|
+| **Test Summary** | Overview of all test results at a glance |
+| **Detailed Results** | Individual test case results with timestamps |
+| **Environment Info** | System and Python environment details |
+| **Error Logs** | Complete error messages and stack traces |
+| **Execution Timeline** | Visual representation of test execution order |
+
+### Customizing Reports
+
+You can customize the HTML report by:
+
+1. **Adding screenshots on failure**:
+   ```python
+   @pytest.hookimpl(tryfirst=True, hookwrapper=True)
+   def pytest_runtest_makereport(item, call):
+       outcome = yield
+       rep = outcome.get_result()
+       if rep.when == "call" and rep.failed:
+           # Take screenshot
+           driver = item.funcargs['driver']
+           driver.save_screenshot("screenshot.png")
+   ```
+
+2. **Adding custom metadata**:
+   ```bash
+   pytest --html=report.html --metadata "Author" "Your Name"
+   ```
 
 ---
 
@@ -243,20 +385,53 @@ username_input = (By.CLASS_NAME, "input-field")
 
 ### ❌ `ModuleNotFoundError` Error
 
-**Problem**: Selenium module not found
+**Problem**: Selenium or pytest module not found
 
 **Solution**:
 ```bash
-pip install selenium
-# or
+pip install -r requirements.txt
+# This will install selenium, pytest, and pytest-html
+```
+
+### ❌ `pytest: command not found`
+
+**Problem**: pytest is not installed or not in PATH
+
+**Solution**:
+```bash
+pip install pytest pytest-html
+# Or make sure virtual environment is activated
+```
+
+### ❌ Test passes but no HTML report generated
+
+**Problem**: Report file not created
+
+**Solution**:
+- Make sure you run pytest with `--html=report.html` flag
+- Check if you have write permissions in the directory
+- Verify pytest-html is installed: `pip list | grep pytest-html`
+
+
+
+## 📦 Dependencies
+
+This project requires the following Python packages:
+
+- **selenium**: WebDriver automation framework
+- **pytest**: Testing framework
+- **pytest-html**: HTML report plugin for pytest
+
+Install all dependencies with:
+```bash
 pip install -r requirements.txt
 ```
 
-
+---
 
 ## 👨‍💻 Author
 
-**Automation Project**
+**Amirhosein Shahabi**
 
 - GitHub: [@Amirhosein-Shahabi](https://github.com/zodiak16)
 
