@@ -74,7 +74,7 @@ Before starting, make sure you have installed:
 ### 1️⃣ Clone the project
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/zodiak16/Login_Automation.git
 cd selenium_login_pom
 ```
 
